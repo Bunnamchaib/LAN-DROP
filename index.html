@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN File Drop</title>
+  <style>
+    :root {
+      --page: #eef3f9;
+      --surface: #ffffff;
+      --surface-soft: #f6f9fd;
+      --ink: #13233d;
+      --muted: #60718d;
+      --line: #d8e2ef;
+      --line-strong: #b8c9dd;
+      --blue: #1973cf;
+      --green: #0f9f6e;
+      --green-dark: #087e59;
+      --red: #b8322b;
+      --shadow: 0 20px 50px rgba(29, 45, 68, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--ink);
+      background: var(--page);
+      padding: 18px;
+    }
+
+    .app {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .header {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .app-icon {
+      width: 72px;
+      height: 72px;
+      border: 1px solid #c9dff8;
+      background: #eef6ff;
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      flex: 0 0 auto;
+    }
+
+    .app-icon svg {
+      width: 44px;
+      height: 44px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+      gap: 20px;
+      padding: 24px;
+      align-items: start;
+    }
+
+    .info,
+    .uploader {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 22px;
+    }
+
+    .info {
+      display: grid;
+      gap: 14px;
+    }
+
+    .info-row {
+      display: grid;
+      gap: 6px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .info-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .value.url {
+      color: var(--blue);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 8px 12px;
+      border: 1px solid #a9dfc4;
+      background: #f0fbf5;
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    .uploader {
+      display: grid;
+      gap: 16px;
+    }
+
+    .uploader h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .dropzone {
+      position: relative;
+      min-height: 180px;
+      border: 2px dashed var(--line-strong);
+      background: var(--surface-soft);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.active {
+      border-color: var(--green);
+      background: #f0fbf6;
+    }
+
+    .dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-inner {
+      display: grid;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .drop-title {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .drop-note {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button {
+      min-height: 48px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 12px 16px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button.primary {
+      border-color: var(--green);
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .files {
+      min-height: 72px;
+      border: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px;
+    }
+
+    .file-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .file-item:last-child {
+      border-bottom: 0;
+    }
+
+    .file-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .file-size {
+      color: var(--muted);
+      white-space: nowrap;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .message {
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      padding: 13px 14px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .message.success {
+      border-color: #a9dfc4;
+      background: #f0fbf5;
+      color: var(--green-dark);
+    }
+
+    .message.error {
+      border-color: #efbbb7;
+      background: #fff4f3;
+      color: var(--red);
+    }
+
+    .progress-panel {
+      display: grid;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: #fbfdff;
+      padding: 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 800;
+    }
+
+    .progress-summary {
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    .progress-percent {
+      color: var(--blue);
+      font-size: 18px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #e7eef8;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0fa79a, #1f76d2);
+      transition: width 0.12s linear;
+    }
+
+    .progress-note {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding: 10px;
+      }
+
+      .content {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+
+      .header {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 27px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .app-icon {
+        width: 62px;
+        height: 62px;
+      }
+
+      .info,
+      .uploader {
+        padding: 16px;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="app-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" role="img">
+          <path d="M7 15.5C7 12.5 9.5 10 12.5 10H22L26 14H35.5C38.5 14 41 16.5 41 19.5V35.5C41 38.5 38.5 41 35.5 41H12.5C9.5 41 7 38.5 7 35.5V15.5Z" fill="#2f8de3"/>
+          <path d="M24 34V20" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          <path d="M17.5 26.5L24 20L30.5 26.5" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>LAN File Drop</h1>
+        <p class="subtitle">เลือกไฟล์จากมือถือหรือคอมในเครือข่ายเดียวกัน แล้วส่งเข้าโฟลเดอร์ที่เปิด Host ไว้</p>
+      </div>
+    </header>
+
+    <section class="content">
+      <aside class="info" aria-label="Host information">
+        <div class="info-row">
+          <span class="label">สถานะ</span>
+          <span class="status-pill"><span class="status-dot"></span><span id="stateLabel">กำลังโหลด</span></span>
+        </div>
+        <div class="info-row">
+          <span class="label">LAN URL</span>
+          <span class="value url" id="urlLabel">กำลังโหลด...</span>
+        </div>
+        <div class="info-row">
+          <span class="label">โฟลเดอร์ปลายทาง</span>
+          <span class="value" id="folderLabel">กำลังโหลด...</span>
+        </div>
+        <div class="info-row">
+          <span class="label">รับแล้ววันนี้</span>
+          <span class="value" id="totalLabel">0 ไฟล์</span>
+        </div>
+      </aside>
+
+      <section class="uploader" aria-label="Upload files">
+        <h2>อัปโหลดไฟล์</h2>
+
+        <label class="dropzone" id="dropzone">
+          <input id="fileInput" type="file" multiple>
+          <span class="drop-inner">
+            <span class="drop-title">แตะเพื่อเลือกไฟล์</span>
+            <span class="drop-note">เลือกได้หลายไฟล์ หรือวางไฟล์ลงในพื้นที่นี้</span>
+          </span>
+        </label>
+
+        <div class="progress-panel" aria-label="Upload progress">
+          <div class="progress-meta">
+            <span class="progress-summary" id="progressSummary">0/0</span>
+            <span class="progress-percent" id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-note" id="progressNote">ยังไม่มีคิวอัปโหลด</div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="uploadBtn" disabled>อัปโหลด</button>
+          <button id="pauseBtn" type="button" disabled>หยุดชั่วคราว</button>
+          <button id="cancelBtn" type="button" disabled>ยกเลิก</button>
+          <button id="clearBtn" type="button">ล้างรายการ</button>
+        </div>
+
+        <div class="files empty" id="fileList">ยังไม่ได้เลือกไฟล์</div>
+        <div class="message" id="statusBox">เลือกไฟล์ก่อน แล้วกดอัปโหลด</div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const fileList = document.getElementById("fileList");
+    const statusBox = document.getElementById("statusBox");
+    const urlLabel = document.getElementById("urlLabel");
+    const folderLabel = document.getElementById("folderLabel");
+    const stateLabel = document.getElementById("stateLabel");
+    const totalLabel = document.getElementById("totalLabel");
+    const progressSummary = document.getElementById("progressSummary");
+    const progressPercent = document.getElementById("progressPercent");
+    const progressFill = document.getElementById("progressFill");
+    const progressNote = document.getElementById("progressNote");
+
+    let selectedFiles = [];
+    let queueIndex = 0;
+    let uploadQueueStarted = false;
+    let activeRequest = null;
+    let hostInfo = null;
+    let lastProgressPostAt = 0;
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+    }
+
+    function setStatus(message, type = "") {
+      statusBox.textContent = message;
+      statusBox.className = `message ${type}`.trim();
+    }
+
+    function refreshFileList() {
+      fileList.replaceChildren();
+
+      if (!selectedFiles.length) {
+        fileList.className = "files empty";
+        fileList.textContent = "ยังไม่ได้เลือกไฟล์";
+        updateControls();
+        return;
+      }
+
+      fileList.className = "files";
+      selectedFiles.forEach((file) => {
+        const row = document.createElement("div");
+        row.className = "file-item";
+
+        const name = document.createElement("span");
+        name.className = "file-name";
+        name.textContent = file.name;
+
+        const size = document.createElement("span");
+        size.className = "file-size";
+        size.textContent = formatSize(file.size);
+
+        row.append(name, size);
+        fileList.append(row);
+      });
+
+      updateControls();
+    }
+
+    function updateSelection(fileCollection) {
+      selectedFiles = Array.from(fileCollection || []);
+      queueIndex = 0;
+      uploadQueueStarted = false;
+      refreshFileList();
+      if (selectedFiles.length) {
+        setStatus(`พร้อมอัปโหลด ${selectedFiles.length} ไฟล์`);
+      } else {
+        setStatus("เลือกไฟล์ก่อน แล้วกดอัปโหลด");
+      }
+    }
+
+    function renderUploadState(uploadState) {
+      const state = uploadState || {};
+      const percent = Number(state.percent || 0);
+      progressSummary.textContent = state.summary || "0/0";
+      progressPercent.textContent = `${percent}%`;
+      progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      progressNote.textContent = state.current_file || state.destination_dir || state.message || "ยังไม่มีคิวอัปโหลด";
+      pauseBtn.textContent = state.status === "paused" ? "ทำงานต่อ" : "หยุดชั่วคราว";
+      updateControls(state);
+    }
+
+    function updateControls(uploadState = hostInfo?.upload_state || {}) {
+      const status = uploadState.status || "idle";
+      const hasFiles = selectedFiles.length > 0;
+      const queueActive = uploadQueueStarted || status === "uploading" || status === "paused";
+      uploadBtn.disabled = !hasFiles || status === "uploading" || activeRequest !== null;
+      pauseBtn.disabled = !(uploadState.can_pause || uploadState.can_resume);
+      cancelBtn.disabled = !(uploadState.can_cancel || queueActive);
+      clearBtn.disabled = status === "uploading" || activeRequest !== null;
+    }
+
+    async function postJson(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return response.json();
+    }
+
+    async function loadInfo() {
+      try {
+        const response = await fetch("/api/info", { cache: "no-store" });
+        const data = await response.json();
+        hostInfo = data;
+        urlLabel.textContent = data.url || "ไม่พบ LAN IP";
+        folderLabel.textContent = data.upload_dir || "ยังไม่ได้เลือกโฟลเดอร์";
+        stateLabel.textContent = data.running ? "Host เปิดอยู่" : "Host ปิดอยู่";
+        totalLabel.textContent = `${data.total_files || 0} ไฟล์ • ${formatSize(data.total_bytes || 0)}`;
+        renderUploadState(data.upload_state);
+
+        if ((data.upload_state?.status === "paused" || data.upload_state?.status === "cancelled") && activeRequest) {
+          activeRequest.abort();
+        }
+
+        if (data.upload_state?.status === "cancelled") {
+          uploadQueueStarted = false;
+          queueIndex = 0;
+        }
+
+        if (uploadQueueStarted && !activeRequest && data.upload_state?.status === "uploading") {
+          void processQueue();
+        }
+      } catch (error) {
+        urlLabel.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ";
+        folderLabel.textContent = "-";
+        stateLabel.textContent = "ตรวจสอบ Host";
+      }
+    }
+
+    async function sendProgress(payload) {
+      const now = Date.now();
+      if (now - lastProgressPostAt < 160 && payload.current_file_loaded > 0 && payload.current_file_loaded < payload.current_file_size) {
+        return;
+      }
+      lastProgressPostAt = now;
+      try {
+        await postJson("/api/upload-progress", payload);
+      } catch (error) {
+      }
+    }
+
+    async function startUploadQueue() {
+      if (!selectedFiles.length) {
+        setStatus("ยังไม่มีไฟล์ให้ส่ง", "error");
+        return;
+      }
+
+      if (!uploadQueueStarted) {
+        queueIndex = 0;
+        await postJson("/api/upload-session", { action: "begin", total_files: selectedFiles.length });
+        uploadQueueStarted = true;
+      }
+
+      await loadInfo();
+      await processQueue();
+    }
+
+    async function processQueue() {
+      if (!uploadQueueStarted || activeRequest) {
+        return;
+      }
+
+      const uploadState = hostInfo?.upload_state || {};
+      if (uploadState.status === "paused" || uploadState.status === "cancelled") {
+        return;
+      }
+
+      if (queueIndex >= selectedFiles.length) {
+        uploadQueueStarted = false;
+        await postJson("/api/upload-session", { action: "complete" });
+        await loadInfo();
+        setStatus(`อัปโหลดครบ ${selectedFiles.length} ไฟล์`, "success");
+        return;
+      }
+
+      await uploadSingleFile(selectedFiles[queueIndex], queueIndex + 1);
+    }
+
+    async function uploadSingleFile(file, currentIndex) {
+      await sendProgress({
+        current_index: currentIndex,
+        current_file: file.name,
+        current_file_size: file.size,
+        current_file_loaded: 0
+      });
+
+      setStatus(`กำลังอัปโหลด ${currentIndex}/${selectedFiles.length}: ${file.name}`);
+      updateControls();
+
+      await new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        activeRequest = xhr;
+        xhr.open("POST", "/upload", true);
+
+        xhr.upload.onprogress = (event) => {
+          if (!event.lengthComputable) {
+            return;
+          }
+
+          const loaded = event.loaded || 0;
+          const total = event.total || file.size || 0;
+          const filePercent = total ? Math.round((loaded / total) * 100) : 0;
+          progressSummary.textContent = `${currentIndex}/${selectedFiles.length}`;
+          progressPercent.textContent = `${Math.max(0, Math.min(100, Math.round((((currentIndex - 1) + (loaded / Math.max(total, 1))) / selectedFiles.length) * 100)))}%`;
+          progressFill.style.width = progressPercent.textContent;
+          progressNote.textContent = `${file.name} • ${filePercent}%`;
+          void sendProgress({
+            current_index: currentIndex,
+            current_file: file.name,
+            current_file_size: total,
+            current_file_loaded: loaded
+          });
+        };
+
+        xhr.onload = async () => {
+          activeRequest = null;
+
+          try {
+            const data = JSON.parse(xhr.responseText || "{}");
+            if (xhr.status < 200 || xhr.status >= 300) {
+              throw new Error(data.error || "อัปโหลดไม่สำเร็จ");
+            }
+
+            queueIndex += 1;
+            setStatus(`อัปโหลดสำเร็จ ${currentIndex}/${selectedFiles.length}: ${file.name}`, "success");
+            await loadInfo();
+            resolve();
+            void processQueue();
+          } catch (error) {
+            uploadQueueStarted = false;
+            await postJson("/api/upload-session", { action: "error", message: error.message || "อัปโหลดไม่สำเร็จ" });
+            await loadInfo();
+            setStatus(error.message || "อัปโหลดไม่สำเร็จ", "error");
+            resolve();
+          }
+        };
+
+        xhr.onerror = async () => {
+          activeRequest = null;
+          uploadQueueStarted = false;
+          await postJson("/api/upload-session", { action: "error", message: "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ" });
+          await loadInfo();
+          setStatus("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", "error");
+          resolve();
+        };
+
+        xhr.onabort = async () => {
+          activeRequest = null;
+          await loadInfo();
+          const status = hostInfo?.upload_state?.status || "paused";
+          if (status === "cancelled") {
+            uploadQueueStarted = false;
+            queueIndex = 0;
+            setStatus("ยกเลิกคิวอัปโหลดแล้ว");
+          } else {
+            setStatus("หยุดคิวอัปโหลดชั่วคราว");
+          }
+          resolve();
+        };
+
+        const formData = new FormData();
+        formData.append("files", file, file.name);
+        xhr.send(formData);
+      });
+    }
+
+    dropzone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropzone.classList.add("active");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("active");
+    });
+
+    dropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("active");
+      updateSelection(event.dataTransfer.files);
+    });
+
+    fileInput.addEventListener("change", (event) => {
+      updateSelection(event.target.files);
+    });
+
+    uploadBtn.addEventListener("click", () => {
+      void startUploadQueue();
+    });
+
+    pauseBtn.addEventListener("click", async () => {
+      const uploadState = hostInfo?.upload_state || {};
+      const action = uploadState.status === "paused" ? "resume" : "pause";
+      await postJson("/api/upload-control", { action });
+      await loadInfo();
+    });
+
+    cancelBtn.addEventListener("click", async () => {
+      await postJson("/api/upload-control", { action: "cancel" });
+      if (activeRequest) {
+        activeRequest.abort();
+      }
+      await loadInfo();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedFiles = [];
+      fileInput.value = "";
+      queueIndex = 0;
+      uploadQueueStarted = false;
+      refreshFileList();
+      setStatus("ล้างรายการแล้ว");
+    });
+
+    refreshFileList();
+    loadInfo();
+    setInterval(() => {
+      void loadInfo();
+    }, 800);
+  </script>
+</body>
+</html>
